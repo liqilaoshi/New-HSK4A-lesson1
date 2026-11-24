@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>汉语口语情景对话练习 - 校园与奖学金（支持MP3导出）</title>
+  <!-- 引入 lamejs 用于在浏览器端将录音转为标准 MP3 -->
+  <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+  <style>
+    :root {
+      --primary: #e66a1f;
+      --primary-hover: #cf5912;
+      --primary-light: #fff3eb;
+      --secondary: #2b6cb0;
+      --secondary-light: #ebf8ff;
+      --purple: #6b46c1;
+      --purple-light: #f3e8ff;
+      --bg: #f7f8fa;
+      --card-bg: #ffffff;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding-bottom: 120px;
+    }
+
+    /* 顶部导航栏 */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    }
+
+    .header-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .title-group h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .title-group p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* 拼音开关按钮 */
+    .toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .toggle-btn:hover {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .toggle-btn.off {
+      background: #f3f4f6;
+      color: var(--text-muted);
+      border-color: #d1d5db;
+    }
+
+    .toggle-btn.off:hover {
+      background: #e5e7eb;
+      color: var(--text-main);
+    }
+
+    /* 主容器 */
+    .container {
+      max-width: 900px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+
+    /* 角色选择与进度栏 */
+    .toolbar {
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .role-selector {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .role-selector span {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .role-chip {
+      padding: 6px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      color: var(--text-main);
+    }
+
+    .role-chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .progress-badge {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 5px 12px;
+      border-radius: 8px;
+    }
+
+    /* 对话卡片列表 */
+    .dialogue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .dialogue-item {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      border: 2px solid transparent;
+      transition: all 0.25s ease;
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .dialogue-item.playing-now {
+      border-color: var(--primary);
+      background: #fffaf6;
+      transform: translateY(-2px);
+    }
+
+    .dialogue-item.dimmed {
+      opacity: 0.72;
+    }
+
+    /* 头像区域 */
+    .avatar-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 64px;
+      flex-shrink: 0;
+    }
+
+    .avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: #fff;
+      margin-bottom: 6px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    .avatar.chen {
+      background: linear-gradient(135deg, #2b6cb0, #4299e1);
+    }
+
+    .avatar.bai {
+      background: linear-gradient(135deg, #e66a1f, #f6ad55);
+    }
+
+    .speaker-name {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* 对话内容区 */
+    .content-box {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .ruby-sentence {
+      font-size: 1.25rem;
+      font-weight: 500;
+      color: var(--text-main);
+      line-height: 2.35;
+      letter-spacing: 0.03em;
+      margin-bottom: 12px;
+      word-break: break-word;
+    }
+
+    ruby {
+      ruby-align: center;
+      margin: 0 1px;
+    }
+
+    rt {
+      font-size: 0.72rem;
+      font-weight: 400;
+      color: #555;
+      user-select: none;
+      transition: opacity 0.2s ease;
+    }
+
+    body.hide-pinyin rt {
+      visibility: hidden;
+      opacity: 0;
+    }
+
+    /* 句内操作按钮栏 */
+    .item-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-main);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #f3f4f6;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-record {
+      background: var(--primary-light);
+      color: var(--primary);
+      border-color: #fbd38d;
+    }
+
+    .btn-record:hover:not(:disabled) {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn-record.recording {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
+      70% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+
+    .btn-play-single {
+      background: #ecfdf5;
+      color: var(--success);
+      border-color: #bbf7d0;
+    }
+
+    .btn-play-single:hover:not(:disabled) {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-tts {
+      background: var(--secondary-light);
+      color: var(--secondary);
+      border-color: #bee3f8;
+    }
+
+    .btn-tts:hover:not(:disabled),
+    .btn-tts.playing {
+      background: var(--secondary);
+      color: #fff;
+      border-color: var(--secondary);
+    }
+
+    .btn-dl-single {
+      background: var(--purple-light);
+      color: var(--purple);
+      border-color: #d6bcfa;
+    }
+
+    .btn-dl-single:hover:not(:disabled) {
+      background: var(--purple);
+      color: #fff;
+    }
+
+    .status-tag {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-left: auto;
+    }
+
+    .status-tag.done {
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    /* 底部固定总控栏 */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 14px 20px;
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+      z-index: 100;
+    }
+
+    .bottom-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .playback-options {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      color: var(--text-main);
+    }
+
+    .playback-options input[type="checkbox"] {
+      accent-color: var(--primary);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .main-play-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-stitch {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(230, 106, 31, 0.25);
+      transition: all 0.2s ease;
+    }
+
+    .btn-stitch:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-stitch:disabled {
+      background: #d1d5db;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .btn-export-all {
+      background: var(--purple);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(107, 70, 193, 0.25);
+      transition: all 0.2s ease;
+    }
+
+    .btn-export-all:hover:not(:disabled) {
+      background: #553c9a;
+      transform: translateY(-1px);
+    }
+
+    .btn-export-all:disabled {
+      background: #d1d5db;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .btn-stop-all {
+      background: #fee2e2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(31, 41, 55, 0.94);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      z-index: 999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 640px) {
+      .dialogue-item {
+        padding: 14px;
+        gap: 12px;
+      }
+      .avatar-box {
+        width: 52px;
+      }
+      .avatar {
+        width: 42px;
+        height: 42px;
+        font-size: 0.92rem;
+      }
+      .ruby-sentence {
+        font-size: 1.12rem;
+      }
+      .bottom-inner {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="title-group">
+        <h1>口语情景对话练习</h1>
+        <p>逐句录音、衔接回放，并支持单句与完整对话导出 MP3</p>
+      </div>
+      <div class="header-controls">
+        <button id="pinyinToggleBtn" class="toggle-btn" onclick="togglePinyin()">
+          <span>🔤 隐藏拼音</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast" class="toast"></div>
+
+  <main class="container">
+    <div class="toolbar">
+      <div class="role-selector">
+        <span>练习角色：</span>
+        <button class="role-chip active" data-role="all" onclick="selectRole('all', this)">全部角色</button>
+        <button class="role-chip" data-role="陈天中" onclick="selectRole('陈天中', this)">扮演陈天中</button>
+        <button class="role-chip" data-role="白家月" onclick="selectRole('白家月', this)">扮演白家月</button>
+      </div>
+      <div id="progressBadge" class="progress-badge">已录制：0 / 6 句</div>
+    </div>
+
+    <div id="dialogueList" class="dialogue-list"></div>
+  </main>
+
+  <div class="bottom-bar">
+    <div class="bottom-inner">
+      <label class="playback-options" title="完整回放时，未录制的句子自动用范读音频补全">
+        <input type="checkbox" id="autoFillTts" checked />
+        <span>回放时未录制句自动范读补全</span>
+      </label>
+
+      <div class="main-play-group">
+        <button id="stopAllBtn" class="btn-stop-all" style="display:none;" onclick="stopFullPlayback()">
+          ⏹ 停止
+        </button>
+        <button id="stitchPlayBtn" class="btn-stitch" disabled onclick="playFullDialogue()">
+          <span>▶ 衔接回放</span>
+        </button>
+        <button id="exportAllMp3Btn" class="btn-export-all" disabled onclick="exportFullMp3()">
+          <span>⬇ 导出完整 MP3</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const dialogues = [
+      {
+        id: 0,
+        speaker: "陈天中",
+        roleClass: "chen",
+        shortName: "天中",
+        demoAudio: "https://files.catbox.moe/yc03pz.mp3",
+        tokens: [
+          ["你", "nǐ"], ["看", "kàn"], ["，", ""],
+          ["咱", "zán"], ["们", "men"], ["的", "de"], ["校", "xiào"], ["园", "yuán"], ["真", "zhēn"], ["大", "dà"], ["！", ""],
+          ["有", "yǒu"], ["图", "tú"], ["书", "shū"], ["馆", "guǎn"], ["、", ""],
+          ["体", "tǐ"], ["育", "yù"], ["馆", "guǎn"], ["、", ""],
+          ["超", "chāo"], ["市", "shì"], ["，", ""],
+          ["还", "hái"], ["有", "yǒu"], ["好", "hǎo"], ["几", "jǐ"], ["个", "gè"], ["食", "shí"], ["堂", "táng"], ["。", ""]
+        ]
+      },
+      {
+        id: 1,
+        speaker: "白家月",
+        roleClass: "bai",
+        shortName: "家月",
+        demoAudio: "https://files.catbox.moe/llvks0.mp3",
+        tokens: [
+          ["是", "shì"], ["啊", "a"], ["，", ""],
+          ["我", "wǒ"], ["觉", "jué"], ["得", "de"], ["学", "xué"], ["校", "xiào"], ["就", "jiù"], ["像", "xiàng"],
+          ["一", "yí"], ["座", "zuò"], ["小", "xiǎo"], ["城", "chéng"], ["市", "shì"], ["，", ""],
+          ["什", "shén"], ["么", "me"], ["都", "dōu"], ["有", "yǒu"], ["，", ""],
+          ["方", "fāng"], ["便", "biàn"], ["极", "jí"], ["了", "le"], ["。", ""]
+        ]
+      },
+      {
+        id: 2,
+        speaker: "陈天中",
+        roleClass: "chen",
+        shortName: "天中",
+        demoAudio: "https://files.catbox.moe/xrfkui.mp3",
+        tokens: [
+          ["刚", "gāng"], ["才", "cái"], ["老", "lǎo"], ["师", "shī"], ["说", "shuō"], ["，", ""],
+          ["咱", "zán"], ["们", "men"], ["可", "kě"], ["以", "yǐ"], ["申", "shēn"], ["请", "qǐng"],
+          ["奖", "jiǎng"], ["学", "xué"], ["金", "jīn"], ["，", ""],
+          ["你", "nǐ"], ["了", "liǎo"], ["解", "jiě"], ["过", "guo"], ["吗", "ma"], ["？", ""]
+        ]
+      },
+      {
+        id: 3,
+        speaker: "白家月",
+        roleClass: "bai",
+        shortName: "家月",
+        demoAudio: "https://files.catbox.moe/2pk08y.mp3",
+        tokens: [
+          ["我", "wǒ"], ["听", "tīng"], ["说", "shuō"], ["过", "guo"], ["一", "yì"], ["点", "diǎn"], ["儿", "r"], ["，", ""],
+          ["好", "hǎo"], ["像", "xiàng"], ["成", "chéng"], ["绩", "jì"], ["好", "hǎo"], ["、", ""],
+          ["表", "biǎo"], ["现", "xiàn"], ["好", "hǎo"], ["的", "de"], ["学", "xué"], ["生", "shēng"],
+          ["都", "dōu"], ["有", "yǒu"], ["机", "jī"], ["会", "huì"], ["获", "huò"], ["得", "dé"],
+          ["奖", "jiǎng"], ["学", "xué"], ["金", "jīn"], ["。", ""]
+        ]
+      },
+      {
+        id: 4,
+        speaker: "陈天中",
+        roleClass: "chen",
+        shortName: "天中",
+        demoAudio: "https://files.catbox.moe/2pk08y.mp3",
+        tokens: [
+          ["那", "nà"], ["太", "tài"], ["好", "hǎo"], ["了", "le"], ["，", ""],
+          ["要", "yào"], ["是", "shì"], ["申", "shēn"], ["请", "qǐng"], ["到", "dào"],
+          ["奖", "jiǎng"], ["学", "xué"], ["金", "jīn"], ["，", ""],
+          ["就", "jiù"], ["能", "néng"], ["减", "jiǎn"], ["轻", "qīng"], ["不", "bù"], ["少", "shǎo"],
+          ["经", "jīng"], ["济", "jì"], ["压", "yā"], ["力", "lì"], ["。", ""]
+        ]
+      },
+      {
+        id: 5,
+        speaker: "白家月",
+        roleClass: "bai",
+        shortName: "家月",
+        demoAudio: "https://files.catbox.moe/xfi95u.mp3",
+        tokens: [
+          ["没", "méi"], ["错", "cuò"], ["，", ""],
+          ["我", "wǒ"], ["们", "men"], ["一", "yì"], ["起", "qǐ"], ["加", "jiā"], ["油", "yóu"], ["吧", "ba"], ["！", ""]
+        ]
+      }
+    ];
+
+    let showPinyin = true;
+    let selectedRole = "all";
+    let recordings = {}; // { [id]: { url, blob } }
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let currentRecordingId = null;
+    let activeStream = null;
+    let singleAudioPlayer = new Audio();
+    let playingDemoId = null;
+    let isFullPlaying = false;
+    let fullPlaybackAbort = false;
+    let isExporting = false;
+
+    function init() {
+      renderDialogues();
+      updateProgress();
+    }
+
+    function togglePinyin() {
+      showPinyin = !showPinyin;
+      const btn = document.getElementById("pinyinToggleBtn");
+      if (showPinyin) {
+        document.body.classList.remove("hide-pinyin");
+        btn.classList.remove("off");
+        btn.innerHTML = "<span>🔤 隐藏拼音</span>";
+      } else {
+        document.body.classList.add("hide-pinyin");
+        btn.classList.add("off");
+        btn.innerHTML = "<span>🔤 显示拼音</span>";
+      }
+    }
+
+    function selectRole(role, el) {
+      if (currentRecordingId !== null) {
+        showToast("请先停止当前录音");
+        return;
+      }
+      selectedRole = role;
+      document.querySelectorAll(".role-chip").forEach(chip => chip.classList.remove("active"));
+      el.classList.add("active");
+      renderDialogues();
+      updateProgress();
+    }
+
+    function buildRubyHtml(tokens) {
+      return tokens.map(([char, py]) => {
+        if (!py) return `<span>${char}</span>`;
+        return `<ruby>${char}<rt>${py}</rt></ruby>`;
+      }).join("");
+    }
+
+    function getPlainText(tokens) {
+      return tokens.map(([char]) => char).join("");
+    }
+
+    function renderDialogues() {
+      const container = document.getElementById("dialogueList");
+      container.innerHTML = "";
+
+      dialogues.forEach(item => {
+        const isMyRole = selectedRole === "all" || selectedRole === item.speaker;
+        const hasRec = Boolean(recordings[item.id]);
+        const isRecNow = currentRecordingId === item.id;
+        const isDemoPlaying = playingDemoId === item.id;
+
+        const card = document.createElement("div");
+        card.className = `dialogue-item ${!isMyRole ? "dimmed" : ""}`;
+        card.id = `card-${item.id}`;
+
+        card.innerHTML = `
+          <div class="avatar-box">
+            <div class="avatar ${item.roleClass}">${item.shortName}</div>
+            <div class="speaker-name">${item.speaker}</div>
+          </div>
+          <div class="content-box">
+            <div class="ruby-sentence">${buildRubyHtml(item.tokens)}</div>
+            <div class="item-actions">
+              <button 
+                class="btn btn-tts ${isDemoPlaying ? "playing" : ""}" 
+                onclick="speakDemo(${item.id})" 
+                title="听范读音频"
+                ${currentRecordingId !== null ? "disabled" : ""}
+              >
+                ${isDemoPlaying ? "⏹ 停止示范" : "🔊 示范"}
+              </button>
+              <button 
+                class="btn btn-record ${isRecNow ? "recording" : ""}" 
+                onclick="toggleRecord(${item.id})"
+                ${currentRecordingId !== null && !isRecNow ? "disabled" : ""}
+              >
+                ${isRecNow ? "⏹ 停止" : (hasRec ? "🎙️ 重录" : "🎙️ 录音")}
+              </button>
+              <button 
+                class="btn btn-play-single" 
+                onclick="playSingle(${item.id})"
+                ${!hasRec || isRecNow ? "disabled" : ""}
+              >
+                ▶ 试听
+              </button>
+              <button 
+                class="btn btn-dl-single" 
+                onclick="downloadSingleMp3(${item.id})"
+                ${!hasRec || isRecNow || isExporting ? "disabled" : ""}
+                title="下载本句 MP3"
+              >
+                ⬇ MP3
+              </button>
+              <span class="status-tag ${hasRec ? "done" : ""}">
+                ${isRecNow ? "正在录音..." : (hasRec ? "✓ 已录制" : (isMyRole ? "待录制" : "对方台词"))}
+              </span>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function stopSingleAudio() {
+      singleAudioPlayer.pause();
+      singleAudioPlayer.currentTime = 0;
+      singleAudioPlayer.onended = null;
+      singleAudioPlayer.onerror = null;
+      window.speechSynthesis.cancel();
+      if (playingDemoId !== null) {
+        playingDemoId = null;
+        renderDialogues();
+      }
+    }
+
+    function speakDemo(id) {
+      const wasPlayingThis = playingDemoId === id;
+      stopFullPlayback();
+      stopSingleAudio();
+
+      if (wasPlayingThis) return;
+
+      const item = dialogues.find(d => d.id === id);
+      if (!item) return;
+
+      playingDemoId = id;
+      renderDialogues();
+
+      const clearDemoState = () => {
+        if (playingDemoId === id) {
+          playingDemoId = null;
+          renderDialogues();
+        }
+      };
+
+      if (item.demoAudio) {
+        singleAudioPlayer.src = item.demoAudio;
+        singleAudioPlayer.onended = clearDemoState;
+        singleAudioPlayer.onerror = () => {
+          // 若外部音频加载失败，自动回退到系统语音朗读
+          fallbackTtsSpeak(item, clearDemoState);
+        };
+        singleAudioPlayer.play().catch(() => {
+          fallbackTtsSpeak(item, clearDemoState);
+        });
+      } else {
+        fallbackTtsSpeak(item, clearDemoState);
+      }
+    }
+
+    function fallbackTtsSpeak(item, onComplete) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(getPlainText(item.tokens));
+      utter.lang = "zh-CN";
+      utter.rate = 0.95;
+      utter.onend = onComplete;
+      utter.onerror = onComplete;
+      window.speechSynthesis.speak(utter);
+    }
+
+    async function toggleRecord(id) {
+      if (isFullPlaying) stopFullPlayback();
+      stopSingleAudio();
+
+      if (currentRecordingId === id) {
+        if (mediaRecorder && mediaRecorder.state !== "inactive") {
+          mediaRecorder.stop();
+        }
+        return;
+      }
+
+      try {
+        activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(activeStream);
+        currentRecordingId = id;
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) {
+            audioChunks.push(e.data);
+          }
+        };
+
+        mediaRecorder.onstop = () => {
+          const mimeType = mediaRecorder.mimeType || "audio/webm";
+          const blob = new Blob(audioChunks, { type: mimeType });
+          if (recordings[id]?.url) {
+            URL.revokeObjectURL(recordings[id].url);
+          }
+          const url = URL.createObjectURL(blob);
+          recordings[id] = { url, blob };
+
+          if (activeStream) {
+            activeStream.getTracks().forEach(track => track.stop());
+            activeStream = null;
+          }
+
+          currentRecordingId = null;
+          renderDialogues();
+          updateProgress();
+          showToast("录音已保存，可试听或下载 MP3");
+        };
+
+        mediaRecorder.start();
+        renderDialogues();
+      } catch (err) {
+        console.error(err);
+        showToast("无法访问麦克风，请检查浏览器权限或使用 HTTPS / localhost 打开");
+        currentRecordingId = null;
+        renderDialogues();
+      }
+    }
+
+    function playSingle(id) {
+      if (!recordings[id]) return;
+      stopFullPlayback();
+      stopSingleAudio();
+
+      singleAudioPlayer.src = recordings[id].url;
+      singleAudioPlayer.play();
+    }
+
+    // 将单个 Blob 解码并编码为 MP3 Blob
+    async function blobToMp3Blob(blob) {
+      if (typeof lamejs === "undefined") {
+        throw new Error("lamejs 未加载，请检查网络后重试");
+      }
+
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const audioCtx = new AudioCtx();
+
+      try {
+        const arrayBuffer = await blob.arrayBuffer();
+        const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+
+        const sampleRate = audioBuffer.sampleRate;
+        const numChannels = 1; // 单声道兼容性好、体积适中
+        const kbps = 128;
+
+        const floatSamples = audioBuffer.getChannelData(0);
+        const pcmInt16 = floatTo16BitPCM(floatSamples);
+
+        const mp3Encoder = new lamejs.Mp3Encoder(numChannels, sampleRate, kbps);
+        const mp3Data = [];
+        const blockSize = 1152;
+
+        for (let i = 0; i < pcmInt16.length; i += blockSize) {
+          const chunk = pcmInt16.subarray(i, i + blockSize);
+          const mp3buf = mp3Encoder.encodeBuffer(chunk);
+          if (mp3buf.length > 0) {
+            mp3Data.push(new Uint8Array(mp3buf));
+          }
+        }
+
+        const flushBuf = mp3Encoder.flush();
+        if (flushBuf.length > 0) {
+          mp3Data.push(new Uint8Array(flushBuf));
+        }
+
+        return new Blob(mp3Data, { type: "audio/mpeg" });
+      } finally {
+        await audioCtx.close();
+      }
+    }
+
+    // 拼接多段音频 Buffer 并编码为完整 MP3
+    async function buffersToCombinedMp3Blob(blobsWithPause) {
+      if (typeof lamejs === "undefined") {
+        throw new Error("lamejs 未加载，请检查网络后重试");
+      }
+
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const audioCtx = new AudioCtx();
+
+      try {
+        const targetSampleRate = 44100;
+        const decodedParts = [];
+
+        for (const entry of blobsWithPause) {
+          if (entry.type === "audio" && entry.blob) {
+            const arrBuf = await entry.blob.arrayBuffer();
+            const rawBuf = await audioCtx.decodeAudioData(arrBuf);
+            // 统一重采样到 44100Hz 单声道以便无缝拼接
+            const resampled = await resampleToMono(rawBuf, targetSampleRate);
+            decodedParts.push(resampled);
+          } else if (entry.type === "silence" && entry.durationSec > 0) {
+            const silentLen = Math.floor(targetSampleRate * entry.durationSec);
+            decodedParts.push(new Float32Array(silentLen));
+          }
+        }
+
+        const totalLength = decodedParts.reduce((sum, arr) => sum + arr.length, 0);
+        const mergedFloat = new Float32Array(totalLength);
+        let offset = 0;
+        for (const part of decodedParts) {
+          mergedFloat.set(part, offset);
+          offset += part.length;
+        }
+
+        const pcmInt16 = floatTo16BitPCM(mergedFloat);
+        const mp3Encoder = new lamejs.Mp3Encoder(1, targetSampleRate, 128);
+        const mp3Data = [];
+        const blockSize = 1152;
+
+        for (let i = 0; i < pcmInt16.length; i += blockSize) {
+          const chunk = pcmInt16.subarray(i, i + blockSize);
+          const mp3buf = mp3Encoder.encodeBuffer(chunk);
+          if (mp3buf.length > 0) {
+            mp3Data.push(new Uint8Array(mp3buf));
+          }
+        }
+
+        const flushBuf = mp3Encoder.flush();
+        if (flushBuf.length > 0) {
+          mp3Data.push(new Uint8Array(flushBuf));
+        }
+
+        return new Blob(mp3Data, { type: "audio/mpeg" });
+      } finally {
+        await audioCtx.close();
+      }
+    }
+
+    async function resampleToMono(audioBuffer, targetSampleRate) {
+      const lengthInTarget = Math.max(1, Math.ceil(audioBuffer.duration * targetSampleRate));
+      const offlineCtx = new OfflineAudioContext(1, lengthInTarget, targetSampleRate);
+      const source = offlineCtx.createBufferSource();
+      source.buffer = audioBuffer;
+      source.connect(offlineCtx.destination);
+      source.start(0);
+      const rendered = await offlineCtx.startRendering();
+      return rendered.getChannelData(0);
+    }
+
+    function floatTo16BitPCM(float32Array) {
+      const int16 = new Int16Array(float32Array.length);
+      for (let i = 0; i < float32Array.length; i++) {
+        let s = Math.max(-1, Math.min(1, float32Array[i]));
+        int16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+      }
+      return int16;
+    }
+
+    function triggerBlobDownload(blob, filename) {
+      const dlUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = dlUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
+    }
+
+    // 下载单句 MP3
+    async function downloadSingleMp3(id) {
+      if (!recordings[id] || isExporting) return;
+      const item = dialogues.find(d => d.id === id);
+      isExporting = true;
+      renderDialogues();
+      showToast(`正在生成第 ${id + 1} 句 MP3...`);
+
+      try {
+        const mp3Blob = await blobToMp3Blob(recordings[id].blob);
+        const filename = `第${id + 1}句_${item.speaker}.mp3`;
+        triggerBlobDownload(mp3Blob, filename);
+        showToast(`已下载：${filename}`);
+      } catch (err) {
+        console.error(err);
+        showToast("MP3 编码失败：" + err.message);
+      } finally {
+        isExporting = false;
+        renderDialogues();
+        updateProgress();
+      }
+    }
+
+    // 导出完整对话 MP3
+    async function exportFullMp3() {
+      if (isExporting) return;
+      const recordedList = dialogues.filter(d => Boolean(recordings[d.id]));
+      if (recordedList.length === 0) {
+        showToast("请先至少录制一句对话");
+        return;
+      }
+
+      isExporting = true;
+      updateProgress();
+      showToast("正在衔接合成完整对话 MP3，请稍候...");
+
+      try {
+        const sequence = [];
+        for (let i = 0; i < dialogues.length; i++) {
+          const item = dialogues[i];
+          if (recordings[item.id]) {
+            sequence.push({ type: "audio", blob: recordings[item.id].blob });
+            sequence.push({ type: "silence", durationSec: 0.3 });
+          } else {
+            // 未录制的句子保留约 1.2 秒停顿占位，方便衔接对白节奏
+            sequence.push({ type: "silence", durationSec: 1.2 });
+          }
+        }
+
+        const fullMp3Blob = await buffersToCombinedMp3Blob(sequence);
+        triggerBlobDownload(fullMp3Blob, "完整口语对话录音.mp3");
+        showToast("已导出：完整口语对话录音.mp3");
+      } catch (err) {
+        console.error(err);
+        showToast("合成 MP3 失败：" + err.message);
+      } finally {
+        isExporting = false;
+        updateProgress();
+      }
+    }
+
+    function updateProgress() {
+      const targetItems = selectedRole === "all"
+        ? dialogues
+        : dialogues.filter(d => d.speaker === selectedRole);
+
+      const recordedCount = targetItems.filter(d => Boolean(recordings[d.id])).length;
+      const totalRecorded = Object.keys(recordings).length;
+
+      document.getElementById("progressBadge").textContent =
+        `已录制：${recordedCount} / ${targetItems.length} 句`;
+
+      const stitchBtn = document.getElementById("stitchPlayBtn");
+      const exportAllBtn = document.getElementById("exportAllMp3Btn");
+
+      stitchBtn.disabled = totalRecorded === 0 || isExporting;
+      exportAllBtn.disabled = totalRecorded === 0 || isExporting;
+      exportAllBtn.innerHTML = isExporting
+        ? "<span>⏳ 正在导出...</span>"
+        : "<span>⬇ 导出完整 MP3</span>";
+    }
+
+    async function playFullDialogue() {
+      if (isFullPlaying || isExporting) return;
+      if (currentRecordingId !== null) {
+        showToast("请先停止当前录音");
+        return;
+      }
+
+      stopSingleAudio();
+      const autoFillTts = document.getElementById("autoFillTts").checked;
+      isFullPlaying = true;
+      fullPlaybackAbort = false;
+
+      const stitchBtn = document.getElementById("stitchPlayBtn");
+      const stopBtn = document.getElementById("stopAllBtn");
+      stitchBtn.disabled = true;
+      stitchBtn.innerHTML = "<span>🔊 正在播放...</span>";
+      stopBtn.style.display = "inline-flex";
+
+      for (let i = 0; i < dialogues.length; i++) {
+        if (fullPlaybackAbort) break;
+
+        const item = dialogues[i];
+        const card = document.getElementById(`card-${item.id}`);
+
+        document.querySelectorAll(".dialogue-item").forEach(el => el.classList.remove("playing-now"));
+
+        if (recordings[item.id]) {
+          card.classList.add("playing-now");
+          card.scrollIntoView({ behavior: "smooth", block: "center" });
+          await playAudioPromise(recordings[item.id].url);
+          await sleep(280);
+        } else if (autoFillTts) {
+          card.classList.add("playing-now");
+          card.scrollIntoView({ behavior: "smooth", block: "center" });
+          if (item.demoAudio) {
+            const ok = await playAudioPromise(item.demoAudio, true);
+            if (!ok && !fullPlaybackAbort) {
+              await speakTtsPromise(getPlainText(item.tokens));
+            }
+          } else {
+            await speakTtsPromise(getPlainText(item.tokens));
+          }
+          await sleep(280);
+        }
+      }
+
+      stopFullPlayback();
+    }
+
+    function stopFullPlayback() {
+      fullPlaybackAbort = true;
+      isFullPlaying = false;
+      stopSingleAudio();
+
+      document.querySelectorAll(".dialogue-item").forEach(el => el.classList.remove("playing-now"));
+
+      const stitchBtn = document.getElementById("stitchPlayBtn");
+      const stopBtn = document.getElementById("stopAllBtn");
+      stitchBtn.innerHTML = "<span>▶ 衔接回放</span>";
+      stopBtn.style.display = "none";
+      updateProgress();
+    }
+
+    function playAudioPromise(url, returnSuccess = false) {
+      return new Promise((resolve) => {
+        if (fullPlaybackAbort) return resolve(false);
+        singleAudioPlayer.src = url;
+        singleAudioPlayer.onended = () => resolve(true);
+        singleAudioPlayer.onerror = () => resolve(false);
+        singleAudioPlayer.play().catch(() => resolve(false));
+      });
+    }
+
+    function speakTtsPromise(text) {
+      return new Promise((resolve) => {
+        if (fullPlaybackAbort) return resolve();
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "zh-CN";
+        utter.rate = 0.98;
+        utter.onend = () => resolve();
+        utter.onerror = () => resolve();
+        window.speechSynthesis.speak(utter);
+      });
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2600);
+    }
+
+    init();
+  </script>
+</body>
+</html>
